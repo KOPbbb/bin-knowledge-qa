@@ -7,6 +7,7 @@ import {
   LightbulbIcon,
   PaperclipIcon,
   PlusIcon,
+  BookOpenTextIcon,
   SparklesIcon,
   RocketIcon,
   XIcon,
@@ -57,7 +58,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { getBackendBaseURL } from "@/core/config";
 import { useI18n } from "@/core/i18n/hooks";
+import { useKnowledgeBases } from "@/core/kb/hooks";
+import type { KBSearchHit } from "@/core/kb/types";
 import { useModels } from "@/core/models/hooks";
+import { getWorkspaceId } from "@/core/security/workspace-id";
 import type { AgentThreadContext } from "@/core/threads";
 import { textOfMessage } from "@/core/threads/utils";
 import { cn } from "@/lib/utils";
@@ -74,8 +78,11 @@ import {
 import { Suggestion, Suggestions } from "../ai-elements/suggestion";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 
@@ -111,6 +118,7 @@ export function InputBox({
   onContextChange,
   onSubmit,
   onStop,
+  onRagUpdate,
   ...props
 }: Omit<ComponentProps<typeof PromptInput>, "onSubmit"> & {
   assistantId?: string | null;
@@ -136,13 +144,26 @@ export function InputBox({
       reasoning_effort?: "minimal" | "low" | "medium" | "high";
     },
   ) => void;
-  onSubmit?: (message: PromptInputMessage) => void;
+  onSubmit?: (
+    message: PromptInputMessage,
+    extraContext?: Record<string, unknown>,
+  ) => void;
   onStop?: () => void;
+  onRagUpdate?: (payload: {
+    kb_ids: string[];
+    retrieval_mode: "kb_only" | "kb_plus_web" | "model_only";
+    hits: KBSearchHit[];
+  }) => void;
 }) {
   const { t } = useI18n();
   const searchParams = useSearchParams();
   const [modelDialogOpen, setModelDialogOpen] = useState(false);
   const { models } = useModels();
+  const { data: knowledgeBases } = useKnowledgeBases();
+  const [kbIds, setKbIds] = useState<string[]>([]);
+  const [retrievalMode, setRetrievalMode] = useState<
+    "kb_only" | "kb_plus_web" | "model_only"
+  >("kb_only");
   const { thread, isMock } = useThread();
   const { textInput } = usePromptInputController();
   const promptRootRef = useRef<HTMLDivElement | null>(null);
@@ -253,9 +274,29 @@ export function InputBox({
       setFollowups([]);
       setFollowupsHidden(false);
       setFollowupsLoading(false);
-      onSubmit?.(message);
+      const text = message.text.trim();
+      const submitExtraContext = {
+        kb_ids: kbIds,
+        retrieval_mode: retrievalMode,
+        workspace_id: getWorkspaceId(),
+      };
+      onRagUpdate?.({
+        kb_ids: kbIds,
+        retrieval_mode: retrievalMode,
+        hits: [],
+      });
+      onSubmit?.({ ...message, text }, submitExtraContext);
     },
-    [onSubmit, onStop, status],
+    [
+      disabled,
+      isMock,
+      kbIds,
+      onRagUpdate,
+      onStop,
+      onSubmit,
+      retrievalMode,
+      status,
+    ],
   );
 
   const requestFormSubmit = useCallback(() => {
@@ -428,9 +469,9 @@ export function InputBox({
               <ModeHoverGuide
                 mode={
                   context.mode === "flash" ||
-                  context.mode === "thinking" ||
-                  context.mode === "pro" ||
-                  context.mode === "ultra"
+                    context.mode === "thinking" ||
+                    context.mode === "pro" ||
+                    context.mode === "ultra"
                     ? context.mode
                     : "flash"
                 }
@@ -482,7 +523,7 @@ export function InputBox({
                             className={cn(
                               "mr-2 size-4",
                               context.mode === "flash" &&
-                                "text-accent-foreground",
+                              "text-accent-foreground",
                             )}
                           />
                           {t.inputBox.flashMode}
@@ -512,7 +553,7 @@ export function InputBox({
                               className={cn(
                                 "mr-2 size-4",
                                 context.mode === "thinking" &&
-                                  "text-accent-foreground",
+                                "text-accent-foreground",
                               )}
                             />
                             {t.inputBox.reasoningMode}
@@ -542,7 +583,7 @@ export function InputBox({
                             className={cn(
                               "mr-2 size-4",
                               context.mode === "pro" &&
-                                "text-accent-foreground",
+                              "text-accent-foreground",
                             )}
                           />
                           {t.inputBox.proMode}
@@ -678,7 +719,7 @@ export function InputBox({
                           </div>
                         </div>
                         {context.reasoning_effort === "medium" ||
-                        !context.reasoning_effort ? (
+                          !context.reasoning_effort ? (
                           <CheckIcon className="ml-auto size-4" />
                         ) : (
                           <div className="ml-auto size-4" />
@@ -713,6 +754,82 @@ export function InputBox({
             )}
           </PromptInputTools>
           <PromptInputTools>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <PromptInputButton>
+                  <div className="flex items-center gap-2">
+                    <BookOpenTextIcon className="size-3" />
+                    <span className="text-xs font-normal">
+                      {kbIds.length > 0 ? `KB ${kbIds.length}` : "KB"}
+                    </span>
+                  </div>
+                </PromptInputButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="min-w-72">
+                <DropdownMenuLabel>知识库</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  {(knowledgeBases ?? []).length === 0 ? (
+                    <DropdownMenuItem disabled>
+                      暂无知识库
+                    </DropdownMenuItem>
+                  ) : (
+                    (knowledgeBases ?? []).slice(0, 12).map((kb) => {
+                      const checked = kbIds.includes(kb.id);
+                      return (
+                        <DropdownMenuCheckboxItem
+                          key={kb.id}
+                          checked={checked}
+                          onCheckedChange={(next) => {
+                            setKbIds((prev) => {
+                              if (next) {
+                                return prev.includes(kb.id)
+                                  ? prev
+                                  : [...prev, kb.id];
+                              }
+                              return prev.filter((id) => id !== kb.id);
+                            });
+                          }}
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-sm">{kb.name}</div>
+                            {kb.description ? (
+                              <div className="text-muted-foreground truncate text-[10px]">
+                                {kb.description}
+                              </div>
+                            ) : null}
+                          </div>
+                        </DropdownMenuCheckboxItem>
+                      );
+                    })
+                  )}
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>模式</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={retrievalMode}
+                  onValueChange={(v) => {
+                    if (
+                      v === "kb_only" ||
+                      v === "kb_plus_web" ||
+                      v === "model_only"
+                    ) {
+                      setRetrievalMode(v);
+                    }
+                  }}
+                >
+                  <DropdownMenuRadioItem value="kb_only">
+                    仅知识库
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="kb_plus_web">
+                    知识库 + 网络
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="model_only">
+                    仅模型
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <ModelSelector
               open={modelDialogOpen}
               onOpenChange={setModelDialogOpen}

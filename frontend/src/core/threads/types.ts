@@ -7,6 +7,19 @@ export interface AgentThreadState extends Record<string, unknown> {
   messages: Message[];
   artifacts: string[];
   todos?: Todo[];
+  citations?: Array<{
+    chunk_id: string;
+    kb_id: string;
+    doc_id: string;
+    doc_title: string;
+    source_uri: string;
+    snippet: string;
+    score: number;
+  }>;
+  kb_selection?: {
+    kb_ids: string[];
+    retrieval_mode: "kb_only" | "kb_plus_web" | "model_only";
+  };
 }
 
 export interface AgentThread extends Thread<AgentThreadState> {}

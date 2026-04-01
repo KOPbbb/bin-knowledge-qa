@@ -1,11 +1,22 @@
 "use client";
 
-import { BotIcon, PlusSquare } from "lucide-react";
+import { BookOpenTextIcon, BotIcon, PlusSquare } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { AgentWelcome } from "@/components/workspace/agent-welcome";
 import { ArtifactTrigger } from "@/components/workspace/artifacts";
 import { ChatBox, useThreadChat } from "@/components/workspace/chats";
@@ -19,6 +30,8 @@ import { TokenUsageIndicator } from "@/components/workspace/token-usage-indicato
 import { Tooltip } from "@/components/workspace/tooltip";
 import { useAgent } from "@/core/agents";
 import { useI18n } from "@/core/i18n/hooks";
+import { extractLatestCitations } from "@/core/kb/citations";
+import type { KBSearchHit } from "@/core/kb/types";
 import { useNotification } from "@/core/notification/hooks";
 import { useLocalSettings } from "@/core/settings";
 import { useThreadStream } from "@/core/threads/hooks";
@@ -40,6 +53,8 @@ export default function AgentChatPage() {
   const { threadId, isNewThread, setIsNewThread } = useThreadChat();
 
   const { showNotification } = useNotification();
+  const [ragHits, setRagHits] = useState<KBSearchHit[]>([]);
+  const [ragKbIds, setRagKbIds] = useState<string[]>([]);
   const [thread, sendMessage] = useThreadStream({
     threadId: isNewThread ? undefined : threadId,
     context: { ...settings.context, agent_name: agent_name },
@@ -70,9 +85,32 @@ export default function AgentChatPage() {
     },
   });
 
+  const messageCitations = useMemo(
+    () => extractLatestCitations(thread.messages as any),
+    [thread.messages],
+  );
+  const stateCitations = (thread.values.citations ?? []) as KBSearchHit[];
+  const stateKbSelection = thread.values.kb_selection as
+    | { kb_ids: string[]; retrieval_mode: "kb_only" | "kb_plus_web" | "model_only" }
+    | undefined;
+
+  const effectiveKbIds =
+    messageCitations.kb_ids.length > 0
+      ? messageCitations.kb_ids
+      : (stateKbSelection?.kb_ids ?? ragKbIds);
+  const effectiveHits =
+    messageCitations.hits.length > 0
+      ? messageCitations.hits
+      : (stateCitations.length > 0 ? stateCitations : ragHits);
+  const ragCount = effectiveHits.length;
+  const ragTitle = useMemo(() => {
+    if (effectiveKbIds.length === 0) return "未选择知识库";
+    return `已选择 ${effectiveKbIds.length} 个知识库`;
+  }, [effectiveKbIds]);
+
   const handleSubmit = useCallback(
-    (message: PromptInputMessage) => {
-      void sendMessage(threadId, message, { agent_name });
+    (message: PromptInputMessage, extraContext?: Record<string, unknown>) => {
+      void sendMessage(threadId, message, { ...extraContext, agent_name });
     },
     [sendMessage, threadId, agent_name],
   );
@@ -118,6 +156,55 @@ export default function AgentChatPage() {
               </Tooltip>
               <TokenUsageIndicator messages={thread.messages} />
               <ExportTrigger threadId={threadId} />
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-2">
+                    <BookOpenTextIcon className="size-4" />
+                    引用
+                    {ragCount > 0 ? (
+                      <Badge variant="secondary" className="ml-1">
+                        {ragCount}
+                      </Badge>
+                    ) : null}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent>
+                  <SheetHeader>
+                    <SheetTitle>引用与来源</SheetTitle>
+                    <SheetDescription>{ragTitle}</SheetDescription>
+                  </SheetHeader>
+                  <ScrollArea className="h-full px-4 pb-6">
+                    {effectiveHits.length === 0 ? (
+                      <div className="text-muted-foreground text-sm">
+                        暂无引用。选择知识库后发送问题即可生成检索引用。
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {effectiveHits.map((h) => (
+                          <Card key={h.chunk_id} className="p-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="truncate text-sm font-medium">
+                                {h.doc_title || "Document"}
+                              </div>
+                              <div className="text-muted-foreground text-xs">
+                                {h.score.toFixed(3)}
+                              </div>
+                            </div>
+                            {h.source_uri ? (
+                              <div className="text-muted-foreground mt-1 truncate text-xs">
+                                {h.source_uri}
+                              </div>
+                            ) : null}
+                            <div className="text-muted-foreground mt-2 whitespace-pre-wrap text-xs">
+                              {h.snippet}
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    )}
+                  </ScrollArea>
+                </SheetContent>
+              </Sheet>
               <ArtifactTrigger />
             </div>
           </header>
@@ -175,6 +262,10 @@ export default function AgentChatPage() {
                   onContextChange={(context) => setSettings("context", context)}
                   onSubmit={handleSubmit}
                   onStop={handleStop}
+                  onRagUpdate={(payload) => {
+                    setRagKbIds(payload.kb_ids);
+                    setRagHits(payload.hits);
+                  }}
                 />
                 {env.NEXT_PUBLIC_STATIC_WEBSITE_ONLY === "true" && (
                   <div className="text-muted-foreground/67 w-full translate-y-12 text-center text-xs">

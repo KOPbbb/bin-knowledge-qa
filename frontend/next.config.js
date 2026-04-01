@@ -37,14 +37,27 @@ const config = {
     }
 
     if (!process.env.NEXT_PUBLIC_BACKEND_BASE_URL) {
-      rewrites.push({
-        source: "/api/agents",
-        destination: `${gatewayURL}/api/agents`,
-      });
-      rewrites.push({
-        source: "/api/agents/:path*",
-        destination: `${gatewayURL}/api/agents/:path*`,
-      });
+      const gatewayRoutes = [
+        "agents",
+        "kb",
+        "models",
+        "skills",
+        "uploads",
+        "artifacts",
+        "mcp",
+        "suggestions",
+      ];
+
+      for (const route of gatewayRoutes) {
+        rewrites.push({
+          source: `/api/${route}`,
+          destination: `${gatewayURL}/api/${route}`,
+        });
+        rewrites.push({
+          source: `/api/${route}/:path*`,
+          destination: `${gatewayURL}/api/${route}/:path*`,
+        });
+      }
     }
 
     return rewrites;

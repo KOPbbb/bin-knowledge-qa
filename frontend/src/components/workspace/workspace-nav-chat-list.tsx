@@ -1,6 +1,6 @@
 "use client";
 
-import { BotIcon, MessagesSquare } from "lucide-react";
+import { BotIcon, BookOpenTextIcon, LayoutGridIcon, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -34,6 +34,31 @@ export function WorkspaceNavChatList() {
             <Link className="text-muted-foreground" href="/workspace/agents">
               <BotIcon />
               <span>{t.sidebar.agents}</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            isActive={pathname.startsWith("/workspace/knowledge-bases")}
+            asChild
+          >
+            <Link
+              className="text-muted-foreground"
+              href="/workspace/knowledge-bases"
+            >
+              <BookOpenTextIcon />
+              <span>{t.sidebar.knowledgeBases}</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            isActive={pathname.startsWith("/workspace/settings")}
+            asChild
+          >
+            <Link className="text-muted-foreground" href="/workspace/settings">
+              <LayoutGridIcon />
+              <span>{t.sidebar.console}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>

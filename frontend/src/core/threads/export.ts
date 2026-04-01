@@ -5,7 +5,7 @@ import {
   extractReasoningContentFromMessage,
   hasContent,
   hasToolCalls,
-  stripUploadedFilesTag,
+  stripHiddenContextTags,
 } from "../messages/utils";
 
 import type { AgentThread } from "./types";
@@ -14,7 +14,7 @@ import { titleOfThread } from "./utils";
 function formatMessageContent(message: Message): string {
   const text = extractContentFromMessage(message);
   if (!text) return "";
-  return stripUploadedFilesTag(text);
+  return stripHiddenContextTags(text);
 }
 
 function formatToolCalls(message: Message): string {

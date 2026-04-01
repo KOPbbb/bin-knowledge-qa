@@ -218,6 +218,10 @@ def _build_middlewares(config: RunnableConfig, model_name: str | None, agent_nam
     """
     middlewares = build_lead_runtime_middlewares(lazy_init=True)
 
+    from deerflow.agents.middlewares.kb_middleware import KnowledgeBaseMiddleware
+
+    middlewares.insert(2, KnowledgeBaseMiddleware())
+
     # Add summarization middleware if enabled
     summarization_middleware = _create_summarization_middleware()
     if summarization_middleware is not None:

@@ -24,7 +24,7 @@ import {
   extractContentFromMessage,
   extractReasoningContentFromMessage,
   parseUploadedFiles,
-  stripUploadedFilesTag,
+  stripHiddenContextTags,
   type FileInMessage,
 } from "@/core/messages/utils";
 import { useRehypeSplitWordsIntoSpans } from "@/core/rehype";
@@ -145,7 +145,7 @@ function MessageContent_({
 
   const contentToDisplay = useMemo(() => {
     if (isHuman) {
-      return rawContent ? stripUploadedFilesTag(rawContent) : "";
+      return rawContent ? stripHiddenContextTags(rawContent) : "";
     }
     return rawContent ?? "";
   }, [rawContent, isHuman]);
