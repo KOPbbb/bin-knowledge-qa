@@ -6,17 +6,17 @@ interface GenericMessageGroup<T = string> {
   messages: Message[];
 }
 
-interface HumanMessageGroup extends GenericMessageGroup<"human"> { }
+interface HumanMessageGroup extends GenericMessageGroup<"human"> {}
 
-interface AssistantProcessingGroup extends GenericMessageGroup<"assistant:processing"> { }
+interface AssistantProcessingGroup extends GenericMessageGroup<"assistant:processing"> {}
 
-interface AssistantMessageGroup extends GenericMessageGroup<"assistant"> { }
+interface AssistantMessageGroup extends GenericMessageGroup<"assistant"> {}
 
-interface AssistantPresentFilesGroup extends GenericMessageGroup<"assistant:present-files"> { }
+interface AssistantPresentFilesGroup extends GenericMessageGroup<"assistant:present-files"> {}
 
-interface AssistantClarificationGroup extends GenericMessageGroup<"assistant:clarification"> { }
+interface AssistantClarificationGroup extends GenericMessageGroup<"assistant:clarification"> {}
 
-interface AssistantSubagentGroup extends GenericMessageGroup<"assistant:subagent"> { }
+interface AssistantSubagentGroup extends GenericMessageGroup<"assistant:subagent"> {}
 
 type MessageGroup =
   | HumanMessageGroup
@@ -227,8 +227,8 @@ export function extractURLFromImageURLContent(
   content:
     | string
     | {
-      url: string;
-    },
+        url: string;
+      },
 ) {
   if (typeof content === "string") {
     return content;

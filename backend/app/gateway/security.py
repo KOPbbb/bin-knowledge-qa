@@ -20,4 +20,3 @@ def require_admin(request: Request) -> None:
     provided = (request.headers.get("x-deerflow-admin-token") or "").strip()
     if not provided or not hmac.compare_digest(provided, expected):
         raise HTTPException(status_code=403, detail="Admin token required")
-

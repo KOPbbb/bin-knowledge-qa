@@ -30,4 +30,3 @@ export type KBSearchResponse = {
   hits: KBSearchHit[];
   kb_context: string;
 };
-

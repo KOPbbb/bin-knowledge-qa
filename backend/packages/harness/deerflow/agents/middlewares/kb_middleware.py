@@ -9,7 +9,6 @@ from langgraph.runtime import Runtime
 
 from deerflow.knowledge_base.store import KnowledgeBaseStore
 
-
 logger = logging.getLogger(__name__)
 
 

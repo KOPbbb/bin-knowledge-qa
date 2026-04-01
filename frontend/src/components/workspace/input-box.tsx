@@ -287,16 +287,7 @@ export function InputBox({
       });
       onSubmit?.({ ...message, text }, submitExtraContext);
     },
-    [
-      disabled,
-      isMock,
-      kbIds,
-      onRagUpdate,
-      onStop,
-      onSubmit,
-      retrievalMode,
-      status,
-    ],
+    [kbIds, onRagUpdate, onStop, onSubmit, retrievalMode, status],
   );
 
   const requestFormSubmit = useCallback(() => {
@@ -469,9 +460,9 @@ export function InputBox({
               <ModeHoverGuide
                 mode={
                   context.mode === "flash" ||
-                    context.mode === "thinking" ||
-                    context.mode === "pro" ||
-                    context.mode === "ultra"
+                  context.mode === "thinking" ||
+                  context.mode === "pro" ||
+                  context.mode === "ultra"
                     ? context.mode
                     : "flash"
                 }
@@ -523,7 +514,7 @@ export function InputBox({
                             className={cn(
                               "mr-2 size-4",
                               context.mode === "flash" &&
-                              "text-accent-foreground",
+                                "text-accent-foreground",
                             )}
                           />
                           {t.inputBox.flashMode}
@@ -553,7 +544,7 @@ export function InputBox({
                               className={cn(
                                 "mr-2 size-4",
                                 context.mode === "thinking" &&
-                                "text-accent-foreground",
+                                  "text-accent-foreground",
                               )}
                             />
                             {t.inputBox.reasoningMode}
@@ -583,7 +574,7 @@ export function InputBox({
                             className={cn(
                               "mr-2 size-4",
                               context.mode === "pro" &&
-                              "text-accent-foreground",
+                                "text-accent-foreground",
                             )}
                           />
                           {t.inputBox.proMode}
@@ -719,7 +710,7 @@ export function InputBox({
                           </div>
                         </div>
                         {context.reasoning_effort === "medium" ||
-                          !context.reasoning_effort ? (
+                        !context.reasoning_effort ? (
                           <CheckIcon className="ml-auto size-4" />
                         ) : (
                           <div className="ml-auto size-4" />
@@ -770,9 +761,7 @@ export function InputBox({
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                   {(knowledgeBases ?? []).length === 0 ? (
-                    <DropdownMenuItem disabled>
-                      暂无知识库
-                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled>暂无知识库</DropdownMenuItem>
                   ) : (
                     (knowledgeBases ?? []).slice(0, 12).map((kb) => {
                       const checked = kbIds.includes(kb.id);

@@ -2,7 +2,7 @@ import re
 import sqlite3
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +10,7 @@ from deerflow.config.paths import Paths, get_paths
 
 
 def _utc_now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(datetime.UTC).isoformat()
 
 
 _SAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -138,13 +138,9 @@ class KnowledgeBaseStore:
     def list_kbs(self, include_archived: bool = False) -> list[dict[str, Any]]:
         with self._connect() as conn:
             if include_archived:
-                rows = conn.execute(
-                    "SELECT id, name, description, archived, created_at FROM knowledge_bases ORDER BY created_at DESC"
-                ).fetchall()
+                rows = conn.execute("SELECT id, name, description, archived, created_at FROM knowledge_bases ORDER BY created_at DESC").fetchall()
             else:
-                rows = conn.execute(
-                    "SELECT id, name, description, archived, created_at FROM knowledge_bases WHERE archived=0 ORDER BY created_at DESC"
-                ).fetchall()
+                rows = conn.execute("SELECT id, name, description, archived, created_at FROM knowledge_bases WHERE archived=0 ORDER BY created_at DESC").fetchall()
         return [
             {
                 "id": r["id"],
@@ -358,4 +354,3 @@ class KnowledgeBaseStore:
         dst = self.kb_doc_dir(kb_id) / safe
         dst.write_text(markdown, encoding="utf-8")
         return dst
-

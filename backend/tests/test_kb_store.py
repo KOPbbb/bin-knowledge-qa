@@ -75,4 +75,3 @@ def test_chunking_behavior(max_chars: int, overlap: int):
     chunks = chunk_text(text, max_chars, overlap)
     assert len(chunks) >= 2
     assert all(len(c) <= 2000 for c in chunks)
-

@@ -5,13 +5,11 @@ import httpx
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
-from deerflow.knowledge_base.store import KnowledgeBaseStore
+from app.gateway.security import require_admin
 from deerflow.knowledge_base.chunking import chunk_text
+from deerflow.knowledge_base.store import KnowledgeBaseStore
 from deerflow.utils.file_conversion import CONVERTIBLE_EXTENSIONS, convert_file_to_markdown
 from deerflow.utils.readability import ReadabilityExtractor
-
-from app.gateway.security import require_admin
-
 
 router = APIRouter(prefix="/api/kb", tags=["knowledge-base"])
 
@@ -216,4 +214,3 @@ async def search_kb(body: SearchRequest, request: Request) -> dict:
         for h in hits
     ]
     return {"hits": results, "kb_context": _build_kb_context(results) if results else ""}
-

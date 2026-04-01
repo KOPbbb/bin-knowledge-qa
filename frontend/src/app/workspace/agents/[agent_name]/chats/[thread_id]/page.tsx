@@ -86,12 +86,15 @@ export default function AgentChatPage() {
   });
 
   const messageCitations = useMemo(
-    () => extractLatestCitations(thread.messages as any),
+    () => extractLatestCitations(thread.messages),
     [thread.messages],
   );
   const stateCitations = (thread.values.citations ?? []) as KBSearchHit[];
   const stateKbSelection = thread.values.kb_selection as
-    | { kb_ids: string[]; retrieval_mode: "kb_only" | "kb_plus_web" | "model_only" }
+    | {
+        kb_ids: string[];
+        retrieval_mode: "kb_only" | "kb_plus_web" | "model_only";
+      }
     | undefined;
 
   const effectiveKbIds =
@@ -101,7 +104,9 @@ export default function AgentChatPage() {
   const effectiveHits =
     messageCitations.hits.length > 0
       ? messageCitations.hits
-      : (stateCitations.length > 0 ? stateCitations : ragHits);
+      : stateCitations.length > 0
+        ? stateCitations
+        : ragHits;
   const ragCount = effectiveHits.length;
   const ragTitle = useMemo(() => {
     if (effectiveKbIds.length === 0) return "未选择知识库";
@@ -195,7 +200,7 @@ export default function AgentChatPage() {
                                 {h.source_uri}
                               </div>
                             ) : null}
-                            <div className="text-muted-foreground mt-2 whitespace-pre-wrap text-xs">
+                            <div className="text-muted-foreground mt-2 text-xs whitespace-pre-wrap">
                               {h.snippet}
                             </div>
                           </Card>

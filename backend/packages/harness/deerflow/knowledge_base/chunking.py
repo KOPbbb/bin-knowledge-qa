@@ -16,4 +16,3 @@ def chunk_text(text: str, max_chars: int, overlap: int) -> list[str]:
             break
         i = max(0, end - overlap)
     return chunks
-
